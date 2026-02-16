@@ -1,0 +1,27 @@
+{
+  "name": "battle-city-game",
+  "version": "1.0.0",
+  "description": "经典坦克大战游戏 - 完整的 JavaScript 游戏引擎实现",
+  "main": "game.js",
+  "scripts": {
+    "start": "npx http-server -p 8000 -o",
+    "serve": "python -m http.server 8000",
+    "test": "node test.cjs"
+  },
+  "keywords": [
+    "game",
+    "tank",
+    "battle-city",
+    "javascript",
+    "canvas",
+    "game-engine"
+  ],
+  "author": "Game Development Expert",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "dependencies": {
+    "playwright": "^1.58.2"
+  }
+}
