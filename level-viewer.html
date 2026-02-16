@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle City 关卡查看器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            background: #f5f5f5;
+            padding: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        select, button {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        select:hover, button:hover {
+            border-color: #667eea;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .map-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .map-container {
+            display: grid;
+            grid-template-columns: repeat(26, 1fr);
+            gap: 1px;
+            background: #333;
+            padding: 5px;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .map-cell {
+            width: 18px;
+            height: 18px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        
+        .map-cell:hover {
+            transform: scale(1.2);
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        
+        .cell-0 { background: #f0f0f0; }
+        .cell-1 { background: #d2691e; }
+        .cell-2 { background: #708090; }
+        .cell-3 { background: #90ee90; }
+        .cell-4 { background: #4169e1; }
+        .cell-9 { background: #ff4500; }
+        
+        .info-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-y: auto;
+            max-height: 800px;
+        }
+        
+        .level-info {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .level-info h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .info-value {
+            color: #333;
+        }
+        
+        .legend {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .legend h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 3px;
+            border: 2px solid #333;
+        }
+        
+        .stats-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stats-section h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .stat-bar {
+            margin-bottom: 15px;
+        }
+        
+        .stat-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .stat-progress {
+            height: 20px;
+            background: #eee;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s;
+        }
+        
+        .difficulty-stars {
+            color: #ffd700;
+            font-size: 1.2em;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 2px;
+        }
+        
+        .tag-normal { background: #e0e0e0; color: #333; }
+        .tag-fast { background: #ffd700; color: #333; }
+        .tag-heavy { background: #ff4500; color: white; }
+        .tag-smart { background: #4169e1; color: white; }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 Battle City 关卡查看器</h1>
+            <p>浏览20个精心设计的关卡，分析地图结构和难度平衡</p>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="levelSelect">选择关卡:</label>
+                <select id="levelSelect">
+                    <!-- 动态填充 -->
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="difficultyFilter">难度筛选:</label>
+                <select id="difficultyFilter">
+                    <option value="all">全部</option>
+                    <option value="1">⭐ 简单</option>
+                    <option value="2">⭐⭐ 中等</option>
+                    <option value="3">⭐⭐⭐ 困难</option>
+                    <option value="4">⭐⭐⭐⭐ 专家</option>
+                    <option value="5">⭐⭐⭐⭐⭐ 极限</option>
+                </select>
+            </div>
+            
+            <button onclick="previousLevel()">⬅️ 上一关</button>
+            <button onclick="nextLevel()">下一关 ➡️</button>
+            <button onclick="exportMap()">📥 导出地图</button>
+            <button onclick="analyzeBalance()">🔍 分析平衡性</button>
+        </div>
+        
+        <div class="main-content">
+            <div class="map-section">
+                <div id="mapContainer" class="map-container">
+                    <!-- 地图将在这里渲染 -->
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <div class="level-info">
+                    <h2 id="levelName">关卡 1: 初次交锋</h2>
+                    
+                    <div class="info-row">
+                        <span class="info-label">难度:</span>
+                        <span class="info-value">
+                            <span id="difficultyStars" class="difficulty-stars">⭐</span>
+                            <span id="difficultyText">(1/5)</span>
+                        </span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">描述:</span>
+                        <span class="info-value" id="levelDescription">教学关 - 熟悉基本操作</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">敌人数量:</span>
+                        <span class="info-value" id="enemyCount">3</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">敌人类型:</span>
+                        <span class="info-value" id="enemyTypes">
+                            <span class="tag tag-normal">normal</span>
+                        </span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">玩家生命:</span>
+                        <span class="info-value" id="playerLives">❤️❤️❤️</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">时间限制:</span>
+                        <span class="info-value" id="timeLimit">无限制</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">基地保护:</span>
+                        <span class="info-value" id="baseProtected">🛡️ 有</span>
+                    </div>
+                    
+                    <div class="info-row">
+                        <span class="info-label">特殊功能:</span>
+                        <span class="info-value" id="specialFeatures">教学关</span>
+                    </div>
+                </div>
+                
+                <div class="stats-section">
+                    <h3>📊 地图统计</h3>
+                    
+                    <div class="stat-bar">
+                        <div class="stat-label">
+                            <span>砖块</span>
+                            <span id="brickPercent">0%</span>
+                        </div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" id="brickBar" style="width: 0%; background: #d2691e;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-bar">
+                        <div class="stat-label">
+                            <span>钢块</span>
+                            <span id="steelPercent">0%</span>
+                        </div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" id="steelBar" style="width: 0%; background: #708090;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-bar">
+                        <div class="stat-label">
+                            <span>草地</span>
+                            <span id="grassPercent">0%</span>
+                        </div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" id="grassBar" style="width: 0%; background: #90ee90;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-bar">
+                        <div class="stat-label">
+                            <span>水域</span>
+                            <span id="waterPercent">0%</span>
+                        </div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" id="waterBar" style="width: 0%; background: #4169e1;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-bar">
+                        <div class="stat-label">
+                            <span>障碍密度</span>
+                            <span id="obstacleDensity">0%</span>
+                        </div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" id="obstacleBar" style="width: 0%; background: #667eea;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="legend">
+                    <h3>🗺️ 地图图例</h3>
+                    
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f0f0f0;"></div>
+                        <span>空地 (0)</span>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #d2691e;"></div>
+                        <span>砖块 (1) - 可破坏</span>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #708090;"></div>
+                        <span>钢块 (2) - 不可破坏</span>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #90ee90;"></div>
+                        <span>草地 (3) - 可穿过</span>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4169e1;"></div>
+                        <span>水域 (4) - 不可穿过</span>
+                    </div>
+                    
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff4500;"></div>
+                        <span>基地 (9)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        // 导入关卡数据
+        const LEVELS = [
+            // 简化版关卡数据（示例）
+            {
+                level: 1,
+                name: "初次交锋",
+                difficulty: 1,
+                enemyCount: 3,
+                enemyTypes: ['normal'],
+                description: "教学关 - 熟悉基本操作",
+                playerLives: 3,
+                timeLimit: null,
+                baseProtected: true,
+                specialFeatures: ['tutorial']
+            },
+            {
+                level: 2,
+                name: "小试牛刀",
+                difficulty: 1,
+                enemyCount: 4,
+                enemyTypes: ['normal'],
+                description: "稍微增加敌人数量",
+                playerLives: 3,
+                timeLimit: null,
+                baseProtected: true,
+                specialFeatures: []
+            },
+            {
+                level: 5,
+                name: "迷宫挑战",
+                difficulty: 2,
+                enemyCount: 7,
+                enemyTypes: ['normal', 'fast'],
+                description: "复杂砖块迷宫，需要快速反应",
+                playerLives: 3,
+                timeLimit: 120,
+                baseProtected: false,
+                specialFeatures: ['maze', 'time_limit']
+            },
+            {
+                level: 10,
+                name: "钢铁堡垒",
+                difficulty: 3,
+                enemyCount: 12,
+                enemyTypes: ['normal', 'fast', 'heavy'],
+                description: "大量钢块，战略至关重要",
+                playerLives: 2,
+                timeLimit: 150,
+                baseProtected: false,
+                specialFeatures: ['steel_fortress', 'time_limit']
+            },
+            {
+                level: 15,
+                name: "水域战场",
+                difficulty: 4,
+                enemyCount: 17,
+                enemyTypes: ['normal', 'fast', 'heavy', 'smart'],
+                description: "大片水域，移动极其受限",
+                playerLives: 1,
+                timeLimit: 180,
+                baseProtected: false,
+                specialFeatures: ['water_battlefield', 'time_limit']
+            },
+            {
+                level: 20,
+                name: "最终决战",
+                difficulty: 5,
+                enemyCount: 25,
+                enemyTypes: ['normal', 'fast', 'heavy', 'smart'],
+                description: "终极挑战 - 所有敌人类型",
+                playerLives: 1,
+                timeLimit: 300,
+                baseProtected: false,
+                specialFeatures: ['final_battle', 'time_limit', 'all_enemy_types']
+            }
+        ];
+        
+        let currentLevel = 1;
+        let currentMap = null;
+        
+        // 生成示例地图
+        function generateSampleMap(levelNum) {
+            const map = [];
+            for (let i = 0; i < 26; i++) {
+                const row = [];
+                for (let j = 0; j < 26; j++) {
+                    // 边界
+                    if (i === 0 || i === 25 || j === 0 || j === 25) {
+                        row.push(1);
+                    }
+                    // 基地
+                    else if (i >= 24 && i <= 25 && j >= 12 && j <= 13) {
+                        row.push(9);
+                    }
+                    // 随机生成地形
+                    else {
+                        const rand = Math.random();
+                        if (rand < 0.6) row.push(0);
+                        else if (rand < 0.75) row.push(1);
+                        else if (rand < 0.82 && levelNum > 5) row.push(2);
+                        else if (rand < 0.88) row.push(3);
+                        else if (rand < 0.92 && levelNum > 10) row.push(4);
+                        else row.push(0);
+                    }
+                }
+                map.push(row);
+            }
+            return map;
+        }
+        
+        // 渲染地图
+        function renderMap(map) {
+            const container = document.getElementById('mapContainer');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 26; i++) {
+                for (let j = 0; j < 26; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = `map-cell cell-${map[i][j]}`;
+                    cell.title = `(${i}, ${j}): ${map[i][j]}`;
+                    container.appendChild(cell);
+                }
+            }
+        }
+        
+        // 更新关卡信息
+        function updateLevelInfo(level) {
+            document.getElementById('levelName').textContent = `关卡 ${level.level}: ${level.name}`;
+            document.getElementById('difficultyStars').textContent = '⭐'.repeat(level.difficulty);
+            document.getElementById('difficultyText').textContent = `(${level.difficulty}/5)`;
+            document.getElementById('levelDescription').textContent = level.description;
+            document.getElementById('enemyCount').textContent = level.enemyCount;
+            document.getElementById('playerLives').textContent = '❤️'.repeat(level.playerLives);
+            document.getElementById('timeLimit').textContent = level.timeLimit ? `${level.timeLimit}秒` : '无限制';
+            document.getElementById('baseProtected').textContent = level.baseProtected ? '🛡️ 有' : '❌ 无';
+            document.getElementById('specialFeatures').textContent = level.specialFeatures.length > 0 
+                ? level.specialFeatures.join(', ') 
+                : '无';
+            
+            // 敌人类型标签
+            const enemyTypesContainer = document.getElementById('enemyTypes');
+            enemyTypesContainer.innerHTML = '';
+            level.enemyTypes.forEach(type => {
+                const tag = document.createElement('span');
+                tag.className = `tag tag-${type}`;
+                tag.textContent = type;
+                enemyTypesContainer.appendChild(tag);
+            });
+        }
+        
+        // 更新地图统计
+        function updateMapStats(map) {
+            let brick = 0, steel = 0, grass = 0, water = 0, obstacles = 0;
+            const total = 26 * 26;
+            
+            for (let i = 0; i < 26; i++) {
+                for (let j = 0; j < 26; j++) {
+                    switch(map[i][j]) {
+                        case 1: brick++; obstacles++; break;
+                        case 2: steel++; obstacles++; break;
+                        case 3: grass++; break;
+                        case 4: water++; obstacles++; break;
+                    }
+                }
+            }
+            
+            const brickPercent = (brick / total * 100).toFixed(1);
+            const steelPercent = (steel / total * 100).toFixed(1);
+            const grassPercent = (grass / total * 100).toFixed(1);
+            const waterPercent = (water / total * 100).toFixed(1);
+            const obstaclePercent = (obstacles / total * 100).toFixed(1);
+            
+            document.getElementById('brickPercent').textContent = brickPercent + '%';
+            document.getElementById('brickBar').style.width = brickPercent + '%';
+            
+            document.getElementById('steelPercent').textContent = steelPercent + '%';
+            document.getElementById('steelBar').style.width = steelPercent + '%';
+            
+            document.getElementById('grassPercent').textContent = grassPercent + '%';
+            document.getElementById('grassBar').style.width = grassPercent + '%';
+            
+            document.getElementById('waterPercent').textContent = waterPercent + '%';
+            document.getElementById('waterBar').style.width = waterPercent + '%';
+            
+            document.getElementById('obstacleDensity').textContent = obstaclePercent + '%';
+            document.getElementById('obstacleBar').style.width = obstaclePercent + '%';
+        }
+        
+        // 加载关卡
+        function loadLevel(levelNum) {
+            currentLevel = levelNum;
+            const level = LEVELS.find(l => l.level === levelNum);
+            
+            if (!level) {
+                console.error('关卡不存在:', levelNum);
+                return;
+            }
+            
+            currentMap = generateSampleMap(levelNum);
+            renderMap(currentMap);
+            updateLevelInfo(level);
+            updateMapStats(currentMap);
+            
+            document.getElementById('levelSelect').value = levelNum;
+        }
+        
+        // 初始化关卡选择器
+        function initLevelSelect() {
+            const select = document.getElementById('levelSelect');
+            LEVELS.forEach(level => {
+                const option = document.createElement('option');
+                option.value = level.level;
+                option.textContent = `关卡 ${level.level}: ${level.name} (${'⭐'.repeat(level.difficulty)})`;
+                select.appendChild(option);
+            });
+            
+            select.addEventListener('change', (e) => {
+                loadLevel(parseInt(e.target.value));
+            });
+        }
+        
+        // 全局函数
+        window.previousLevel = function() {
+            if (currentLevel > 1) {
+                loadLevel(currentLevel - 1);
+            }
+        };
+        
+        window.nextLevel = function() {
+            if (currentLevel < LEVELS.length) {
+                loadLevel(currentLevel + 1);
+            }
+        };
+        
+        window.exportMap = function() {
+            if (!currentMap) return;
+            
+            const dataStr = JSON.stringify(currentMap, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `level-${currentLevel}-map.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+        };
+        
+        window.analyzeBalance = function() {
+            const level = LEVELS.find(l => l.level === currentLevel);
+            alert(`关卡 ${currentLevel} 平衡性分析\n\n设计难度: ${level.difficulty}/5\n敌人数量: ${level.enemyCount}\n敌人类型: ${level.enemyTypes.join(', ')}\n\n建议: ${level.difficulty <= 2 ? '适合新手' : level.difficulty === 3 ? '标准难度' : '高难度挑战'}`);
+        };
+        
+        // 初始化
+        initLevelSelect();
+        loadLevel(1);
+    </script>
+</body>
+</html>
